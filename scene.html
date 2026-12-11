@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Red Panda Breaking GPU</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #1b2436 0%, #0d1117 72%, #090c10 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud {
+      position: fixed;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      color: rgba(230, 237, 243, 0.75);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    .badge {
+      background: rgba(22, 27, 34, 0.75);
+      border: 1px solid rgba(255, 120, 60, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+    .status-ok { color: #58a6ff; }
+    .status-err { color: #ff6b6b; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <span class="badge">RED PANDA // GPU BENCHMARK</span>
+    <span id="gpu-status" class="badge status-ok">GPU: 100% HEALTHY</span>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // Scene, Camera, Renderer
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0d1117, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    const baseCamPos = new THREE.Vector3(3.9, 2.75, 5.45);
+    const baseLookAt = new THREE.Vector3(0.05, 0.85, 0.0);
+    camera.position.copy(baseCamPos);
+    camera.lookAt(baseLookAt);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    document.body.appendChild(renderer.domElement);
+
+    // Lighting
+    const ambient = new THREE.AmbientLight(0xb8c9e8, 0.75);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xfff1e0, 2.4);
+    keyLight.position.set(4.5, 7.5, 4.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 20;
+    keyLight.shadow.camera.left = -4;
+    keyLight.shadow.camera.right = 4;
+    keyLight.shadow.camera.top = 4;
+    keyLight.shadow.camera.bottom = -4;
+    keyLight.shadow.bias = -0.001;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.5);
+    rimLight.position.set(-5, 3.5, -4);
+    scene.add(rimLight);
+
+    const warmFill = new THREE.PointLight(0xff6b35, 1.1, 10);
+    warmFill.position.set(2.5, 1.5, 3);
+    scene.add(warmFill);
+
+    const impactLight = new THREE.PointLight(0xff5500, 0, 8);
+    impactLight.position.set(0.35, 0.6, 0.2);
+    scene.add(impactLight);
+
+    // Studio Floor & Cyber Grid
+    const floorGeo = new THREE.CircleGeometry(7.5, 64);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x0f141c,
+      roughness: 0.75,
+      metalness: 0.25
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(12, 24, 0x26354d, 0x161f2e);
+    grid.position.y = 0.005;
+    scene.add(grid);
+
+    // =========================================================
+    // BUILD 3D GPU MODEL
+    // =========================================================
+    const gpuRoot = new THREE.Group();
+    gpuRoot.position.set(0.55, 0.36, 0.05);
+    gpuRoot.rotation.y = -0.32;
+    scene.add(gpuRoot);
+
+    const gpuBody = new THREE.Group();
+    gpuRoot.add(gpuBody);
+
+    const matShroud = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.38, metalness: 0.72 });
+    const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x12151b, roughness: 0.5, metalness: 0.85 });
+    const matCopper = new THREE.MeshStandardMaterial({ color: 0xd97742, roughness: 0.28, metalness: 0.9 });
+    const matPCB = new THREE.MeshStandardMaterial({ color: 0x123524, roughness: 0.6, metalness: 0.2 });
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xf5b942, roughness: 0.25, metalness: 0.95 });
+    const matRGB = new THREE.MeshStandardMaterial({
+      color: 0x00f0ff,
+      emissive: 0x00d8ff,
+      emissiveIntensity: 2.2,
+      roughness: 0.2
+    });
+
+    // Left & Right halves of GPU so it visibly cracks & bends on impact
+    const gpuLeft = new THREE.Group();
+    const gpuRight = new THREE.Group();
+    gpuBody.add(gpuLeft, gpuRight);
+
+    // Shroud halves
+    const shroudLeft = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.34, 0.92), matShroud);
+    shroudLeft.position.set(-0.56, 0, 0);
+    shroudLeft.castShadow = true;
+    shroudLeft.receiveShadow = true;
+    gpuLeft.add(shroudLeft);
+
+    const shroudRight = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.34, 0.92), matShroud);
+    shroudRight.position.set(0.56, 0, 0);
+    shroudRight.castShadow = true;
+    shroudRight.receiveShadow = true;
+    gpuRight.add(shroudRight);
+
+    // Backplate
+    const backplateL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.88), matDarkMetal);
+    backplateL.position.set(-0.56, 0.19, 0);
+    gpuLeft.add(backplateL);
+
+    const backplateR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.88), matDarkMetal);
+    backplateR.position.set(0.56, 0.19, 0);
+    gpuRight.add(backplateR);
+
+    // PCB + Gold PCIe pins
+    const pcb = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.04, 0.82), matPCB);
+    pcb.position.set(0, -0.15, 0);
+    gpuLeft.add(pcb);
+
+    const pcie = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 0.05), matGold);
+    pcie.position.set(-0.35, -0.23, 0.32);
+    gpuLeft.add(pcie);
+
+    // Copper heatpipes
+    for (let i = -1; i <= 1; i++) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.05, 12), matCopper);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(0, 0.04, i * 0.22);
+      gpuRight.add(pipe);
+    }
+
+    // Heatsink fins
+    for (let i = -8; i <= 8; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.24, 0.84), matDarkMetal);
+      fin.position.set(i * 0.12, 0.02, 0);
+      (i < 0 ? gpuLeft : gpuRight).add(fin);
+    }
+
+    // RGB Light Bar on front edge
+    const rgbBar = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.06, 0.05), matRGB);
+    rgbBar.position.set(0, 0.11, 0.465);
+    gpuRight.add(rgbBar);
+
+    // IO Bracket
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.46, 0.94), matDarkMetal);
+    bracket.position.set(-1.14, 0.02, 0);
+    gpuLeft.add(bracket);
+
+    // Helper to build a 3D GPU cooling fan
+    function createFan() {
+      const fanGroup = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.03, 10, 28), matDarkMetal);
+      ring.rotation.x = Math.PI / 2;
+      fanGroup.add(ring);
+
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 18), matShroud);
+      fanGroup.add(hub);
+
+      const hubGlow = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.012, 8, 24), matRGB);
+      hubGlow.rotation.x = Math.PI / 2;
+      hubGlow.position.y = 0.03;
+      fanGroup.add(hubGlow);
+
+      const bladeGeo = new THREE.BoxGeometry(0.24, 0.015, 0.07);
+      for (let b = 0; b < 7; b++) {
+        const angle = (b / 7) * Math.PI * 2;
+        const blade = new THREE.Mesh(bladeGeo, matDarkMetal);
+        blade.position.set(Math.cos(angle) * 0.18, 0, Math.sin(angle) * 0.18);
+        blade.rotation.y = -angle;
+        blade.rotation.x = 0.35;
+        fanGroup.add(blade);
+      }
+      return fanGroup;
+    }
+
+    const fan1 = createFan();
+    fan1.position.set(-0.52, 0.21, 0);
+    gpuLeft.add(fan1);
+
+    const fan2 = createFan();
+    fan2.position.set(0.52, 0.21, 0);
+    gpuRight.add(fan2);
+
+    // =========================================================
+    // BUILD 3D RED PANDA MODEL
+    // =========================================================
+    const pandaRoot = new THREE.Group();
+    pandaRoot.position.set(-1.15, 0.0, 0.05);
+    pandaRoot.rotation.y = 0.55;
+    scene.add(pandaRoot);
+
+    const pandaBodyGroup = new THREE.Group();
+    pandaRoot.add(pandaBodyGroup);
+
+    const matRusset = new THREE.MeshStandardMaterial({ color: 0xd94e22, roughness: 0.72, metalness: 0.04 });
+    const matDarkFur = new THREE.MeshStandardMaterial({ color: 0x241614, roughness: 0.8, metalness: 0.05 });
+    const matCream = new THREE.MeshStandardMaterial({ color: 0xf7ead9, roughness: 0.75, metalness: 0.02 });
+    const matEye = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.1, metalness: 0.4 });
+    const matWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.25 });
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 20), matRusset);
+    torso.scale.set(0.95, 0.88, 1.25);
+    torso.position.set(0, 0.52, 0);
+    torso.castShadow = true;
+    pandaBodyGroup.add(torso);
+
+    // Dark belly patch
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 16), matDarkFur);
+    belly.scale.set(0.86, 0.75, 1.15);
+    belly.position.set(0, 0.44, 0.02);
+    pandaBodyGroup.add(belly);
+
+    // Head Group
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.86, 0.36);
+    pandaBodyGroup.add(headGroup);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 20), matRusset);
+    head.scale.set(1.12, 0.96, 1.0);
+    head.castShadow = true;
+    headGroup.add(head);
+
+    // Cream muzzle
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), matCream);
+    muzzle.scale.set(1.15, 0.82, 0.95);
+    muzzle.position.set(0, -0.07, 0.27);
+    headGroup.add(muzzle);
+
+    // Dark nose
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 12), matEye);
+    nose.scale.set(1.2, 0.85, 0.9);
+    nose.position.set(0, -0.02, 0.41);
+    headGroup.add(nose);
+
+    // Cheek patches, eyebrows, tear stripes, eyes, ears
+    [-1, 1].forEach((side) => {
+      // Cheek
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), matCream);
+      cheek.scale.set(1.1, 0.85, 0.6);
+      cheek.position.set(side * 0.22, -0.08, 0.21);
+      headGroup.add(cheek);
+
+      // Eyebrow spot
+      const brow = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), matCream);
+      brow.scale.set(1.1, 0.65, 0.5);
+      brow.position.set(side * 0.13, 0.14, 0.28);
+      headGroup.add(brow);
+
+      // Dark tear stripe under eye
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.05), matDarkFur);
+      stripe.position.set(side * 0.14, -0.03, 0.30);
+      stripe.rotation.z = side * -0.25;
+      headGroup.add(stripe);
+
+      // Eye
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), matEye);
+      eye.position.set(side * 0.14, 0.05, 0.30);
+      headGroup.add(eye);
+
+      // Eye shine
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), matWhite);
+      shine.position.set(side * 0.155, 0.07, 0.345);
+      headGroup.add(shine);
+
+      // Ear outer (white rim) + inner
+      const earGroup = new THREE.Group();
+      earGroup.position.set(side * 0.25, 0.25, 0.02);
+      earGroup.rotation.z = side * -0.45;
+      headGroup.add(earGroup);
+
+      const earOuter = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.22, 14), matCream);
+      earOuter.castShadow = true;
+      earGroup.add(earOuter);
+
+      const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.16, 12), matDarkFur);
+      earInner.position.set(0, -0.01, 0.04);
+      earGroup.add(earInner);
+    });
+
+    // Articulated Limbs
+    function createLimb() {
+      const g = new THREE.Group();
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.32, 14), matDarkFur);
+      leg.position.y = -0.14;
+      leg.castShadow = true;
+      g.add(leg);
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), matDarkFur);
+      paw.scale.set(1, 0.68, 1.25);
+      paw.position.set(0, -0.29, 0.04);
+      paw.castShadow = true;
+      g.add(paw);
+      return g;
+    }
+
+    const frontL = createLimb(); frontL.position.set(-0.22, 0.42, 0.26);
+    const frontR = createLimb(); frontR.position.set(0.22, 0.42, 0.26);
+    const backL = createLimb(); backL.position.set(-0.23, 0.40, -0.24);
+    const backR = createLimb(); backR.position.set(0.23, 0.40, -0.24);
+    pandaBodyGroup.add(frontL, frontR, backL, backR);
+
+    // Striped Fluffy Tail (chain of segments)
+    const tailBase = new THREE.Group();
+    tailBase.position.set(0, 0.54, -0.46);
+    pandaBodyGroup.add(tailBase);
+
+    const tailSegments = [];
+    let parentSeg = tailBase;
+    for (let i = 0; i < 7; i++) {
+      const segGroup = new THREE.Group();
+      if (i > 0) segGroup.position.set(0, 0.04, -0.14);
+      const radius = 0.14 - Math.abs(i - 3) * 0.012;
+      const segMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 14, 12),
+        i % 2 === 0 ? matRusset : matDarkFur
+      );
+      segMesh.scale.set(1, 1, 1.25);
+      segMesh.castShadow = true;
+      segGroup.add(segMesh);
+      parentSeg.add(segGroup);
+      tailSegments.push(segGroup);
+      parentSeg = segGroup;
+    }
+
+    // =========================================================
+    // IMPACT PARTICLES (Sparks & Smoke)
+    // =========================================================
+    const sparks = [];
+    const sparkGeo = new THREE.OctahedronGeometry(0.045, 0);
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(
+        sparkGeo,
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffb703 : 0xff5400, transparent: true, opacity: 0 })
+      );
+      const angle = (i / 24) * Math.PI * 2 + (i % 3) * 0.2;
+      const speed = 1.4 + (i % 5) * 0.45;
+      m.userData = {
+        vx: Math.cos(angle) * speed,
+        vy: 1.8 + (i % 4) * 0.65,
+        vz: Math.sin(angle) * speed
+      };
+      scene.add(m);
+      sparks.push(m);
+    }
+
+    const smokePuffs = [];
+    const smokeGeo = new THREE.SphereGeometry(0.14, 12, 10);
+    for (let i = 0; i < 10; i++) {
+      const s = new THREE.Mesh(
+        smokeGeo,
+        new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 1, transparent: true, opacity: 0 })
+      );
+      const a = (i / 10) * Math.PI * 2;
+      s.userData = { vx: Math.cos(a) * 0.55, vy: 0.7 + (i % 3) * 0.25, vz: Math.sin(a) * 0.55 };
+      scene.add(s);
+      smokePuffs.push(s);
+    }
+
+    // =========================================================
+    // DETERMINISTIC ANIMATION CONTROLLER (p in [0, 1))
+    // =========================================================
+    const gpuStatusEl = document.getElementById('gpu-status');
+
+    function lerp(a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
+    function smoothstep(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+
+    function updateScene(p) {
+      // p is normalized loop progress [0, 1)
+      const startPos = new THREE.Vector3(-1.35, 0.0, 0.25);
+      const gpuTopPos = new THREE.Vector3(0.45, 0.56, 0.05);
+
+      // Reset defaults
+      pandaBodyGroup.scale.set(1, 1, 1);
+      pandaBodyGroup.rotation.set(0, 0, 0);
+      headGroup.rotation.set(0, 0, 0);
+      gpuLeft.rotation.set(0, 0, 0);
+      gpuRight.rotation.set(0, 0, 0);
+      gpuLeft.position.set(0, 0, 0);
+      gpuRight.position.set(0, 0, 0);
+      fan2.position.set(0.52, 0.21, 0);
+      fan2.rotation.set(0, 0, 0);
+      impactLight.intensity = 0;
+
+      let gpuBroken = false;
+      let impactAge = -1;
+
+      if (p < 0.22) {
+        // Phase 1: Crouch & windup
+        const t = smoothstep(p / 0.22);
+        pandaRoot.position.copy(startPos);
+        pandaRoot.rotation.y = 0.55;
+        pandaBodyGroup.scale.set(1 + 0.14 * t, 1 - 0.22 * t, 1 + 0.12 * t);
+        pandaBodyGroup.position.y = -0.06 * t;
+        headGroup.rotation.x = -0.15 * t;
+        frontL.rotation.x = -0.35 * t;
+        frontR.rotation.x = -0.35 * t;
+        fan1.rotation.y = p * 40;
+        fan2.rotation.y = p * 40;
+      } else if (p < 0.48) {
+        // Phase 2: Heroic high jump toward GPU!
+        const t = (p - 0.22) / 0.26;
+        const arc = Math.sin(t * Math.PI);
+        pandaRoot.position.lerpVectors(startPos, gpuTopPos, smoothstep(t));
+        pandaRoot.position.y += arc * 1.45;
+        pandaRoot.rotation.y = lerp(0.55, -0.2, smoothstep(t));
+        pandaBodyGroup.position.y = 0;
+        // Stretch up, then dive down
+        pandaBodyGroup.rotation.x = lerp(-0.45, 0.55, t);
+        pandaBodyGroup.scale.set(0.92, 1.16, 0.95);
+        frontL.rotation.x = lerp(-1.2, 0.6, t);
+        frontR.rotation.x = lerp(-1.2, 0.6, t);
+        backL.rotation.x = 0.65;
+        backR.rotation.x = 0.65;
+        fan1.rotation.y = p * 40;
+        fan2.rotation.y = p * 40;
+      } else if (p < 0.80) {
+        // Phase 3: SLAM & GPU BREAK!
+        gpuBroken = true;
+        impactAge = (p - 0.48) / 0.32; // 0 -> 1
+
+        // Panda lands and bounces victoriously
+        if (p < 0.56) {
+          const st = (p - 0.48) / 0.08;
+          pandaRoot.position.copy(gpuTopPos);
+          pandaBodyGroup.scale.set(1.28 - 0.28 * st, 0.72 + 0.28 * st, 1.2 - 0.2 * st);
+          frontL.rotation.x = 0.4;
+          frontR.rotation.x = 0.4;
+        } else {
+          // Victory hop off to the left-front
+          const ht = (p - 0.56) / 0.24;
+          const hop = Math.abs(Math.sin(ht * Math.PI * 2)) * 0.28;
+          pandaRoot.position.lerpVectors(gpuTopPos, new THREE.Vector3(-0.95, 0.0, 0.75), smoothstep(Math.min(1, ht * 1.3)));
+          pandaRoot.position.y += hop;
+          pandaRoot.rotation.y = lerp(-0.2, 0.45, smoothstep(ht));
+          headGroup.rotation.z = Math.sin(ht * Math.PI * 4) * 0.14;
+        }
+
+        // GPU cracks in two & tilts!
+        const crackAmt = Math.min(1, impactAge * 4.5);
+        gpuLeft.rotation.z = 0.16 * crackAmt;
+        gpuLeft.position.set(-0.08 * crackAmt, -0.05 * crackAmt, 0);
+        gpuRight.rotation.z = -0.21 * crackAmt;
+        gpuRight.rotation.y = -0.08 * crackAmt;
+        gpuRight.position.set(0.11 * crackAmt, -0.06 * crackAmt, 0.04 * crackAmt);
+
+        // Fan 2 pops off and tumbles onto floor!
+        const ft = Math.min(1, impactAge * 1.6);
+        fan2.position.set(0.52 + ft * 0.75, 0.21 + Math.sin(ft * Math.PI) * 0.95 - ft * 0.52, ft * 0.65);
+        fan2.rotation.set(ft * 4.2, ft * 7.5, ft * 3.1);
+
+        // Fan 1 sputters to a halt
+        fan1.rotation.y = 0.48 * 40 + Math.sin(impactAge * 3) * 0.3;
+
+        // Impact flash
+        impactLight.intensity = Math.max(0, 6.5 * (1 - impactAge * 2.5));
+      } else {
+        // Phase 4: Smooth reset for seamless loop
+        const rt = smoothstep((p - 0.80) / 0.20);
+        pandaRoot.position.lerpVectors(new THREE.Vector3(-0.95, 0.0, 0.75), startPos, rt);
+        pandaRoot.rotation.y = lerp(0.45, 0.55, rt);
+
+        gpuLeft.rotation.z = lerp(0.16, 0, rt);
+        gpuLeft.position.set(lerp(-0.08, 0, rt), lerp(-0.05, 0, rt), 0);
+        gpuRight.rotation.z = lerp(-0.21, 0, rt);
+        gpuRight.rotation.y = lerp(-0.08, 0, rt);
+        gpuRight.position.set(lerp(0.11, 0, rt), lerp(-0.06, 0, rt), lerp(0.04, 0, rt));
+
+        fan2.position.set(lerp(1.27, 0.52, rt), lerp(-0.31, 0.21, rt), lerp(0.65, 0, rt));
+        fan2.rotation.set(lerp(4.2, 0, rt), lerp(7.5, 0, rt), lerp(3.1, 0, rt));
+        fan1.rotation.y = p * 40 * rt;
+        gpuBroken = rt < 0.5;
+      }
+
+      // Tail swish
+      tailSegments.forEach((seg, idx) => {
+        seg.rotation.y = Math.sin(p * Math.PI * 4 - idx * 0.45) * 0.18;
+        seg.rotation.x = 0.1 + Math.cos(p * Math.PI * 2 - idx * 0.3) * 0.08;
+      });
+
+      // GPU RGB & HUD status
+      if (gpuBroken) {
+        const flicker = Math.sin(p * 180) > 0 ? 0xff2a2a : 0x330505;
+        matRGB.color.setHex(flicker);
+        matRGB.emissive.setHex(flicker);
+        matRGB.emissiveIntensity = 1.6;
+        gpuStatusEl.textContent = 'GPU: CRITICAL CRASH // VRAM BROKEN';
+        gpuStatusEl.className = 'badge status-err';
+      } else {
+        const hue = (p * 1.5) % 1;
+        matRGB.color.setHSL(hue, 0.95, 0.55);
+        matRGB.emissive.setHSL(hue, 0.95, 0.5);
+        matRGB.emissiveIntensity = 2.1;
+        gpuStatusEl.textContent = 'GPU: 100% HEALTHY';
+        gpuStatusEl.className = 'badge status-ok';
+      }
+
+      // Sparks & Smoke update
+      sparks.forEach((m) => {
+        if (impactAge >= 0 && impactAge < 0.65) {
+          const t = impactAge / 0.65;
+          m.position.set(
+            0.45 + m.userData.vx * t * 1.1,
+            0.55 + m.userData.vy * t - 2.6 * t * t,
+            0.05 + m.userData.vz * t * 1.1
+          );
+          m.rotation.x += 0.25;
+          m.rotation.y += 0.3;
+          m.material.opacity = 1 - t;
+          m.scale.setScalar(1 - t * 0.5);
+        } else {
+          m.material.opacity = 0;
+        }
+      });
+
+      smokePuffs.forEach((s) => {
+        if (impactAge >= 0 && impactAge < 0.95) {
+          const t = impactAge / 0.95;
+          s.position.set(
+            0.45 + s.userData.vx * t * 1.4,
+            0.5 + s.userData.vy * t * 1.5,
+            0.05 + s.userData.vz * t * 1.4
+          );
+          s.scale.setScalar(0.6 + t * 1.5);
+          s.material.opacity = Math.sin(t * Math.PI) * 0.55;
+        } else {
+          s.material.opacity = 0;
+        }
+      });
+
+      // Camera shake on impact
+      if (impactAge >= 0 && impactAge < 0.25) {
+        const shake = (1 - impactAge / 0.25) * 0.14;
+        camera.position.set(
+          baseCamPos.x + Math.sin(p * 320) * shake,
+          baseCamPos.y + Math.cos(p * 270) * shake,
+          baseCamPos.z
+        );
+      } else {
+        camera.position.copy(baseCamPos);
+      }
+      camera.lookAt(baseLookAt);
+    }
+
+    // Expose deterministic frame setter for GIF renderer
+    let manualMode = false;
+    window.setAnimProgress = (p) => {
+      manualMode = true;
+      updateScene(p);
+      renderer.render(scene, camera);
+    };
+
+    // Live interactive loop
+    const startTime = performance.now();
+    function animate(now) {
+      if (!manualMode) {
+        const p = ((now - startTime) % 3000) / 3000;
+        updateScene(p);
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
