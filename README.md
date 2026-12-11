@@ -20,7 +20,7 @@
 
 ### ⚡ About Me
 
-- 🔭 Currently building: **Your Cool Project** (`#AI`, `#3D`, `#Systems`)
+- 🔭 Currently building: **AI Inference Engine** (`#AI`, `#3D`, `#Systems`)
 - 🧠 Stress-testing: **GPUs, CUDA kernels & neural nets** (occasionally crushed by a red panda)
 - 🌱 Always exploring: **Distributed compute, WebGL/Three.js, & developer tooling**
 - 💬 Ask me about: **C++, C, Python, TypeScript, ML/LLM systems, or why my VRAM is on fire**
