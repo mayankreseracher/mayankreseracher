@@ -8,6 +8,8 @@
 # Hey there, I'm `Mayank` 👋
 
 **AI / Systems / Full-Stack Developer** — *Training models until the Red Panda breaks the GPU.* 🐾💥
+<br />
+*I do not just train models, I build the ecosystem as we know.*
 
 [![GitHub followers](https://img.shields.io/github/followers/mayankreseracher?style=for-the-badge&logo=github&color=d94e22&labelColor=0d1117)](https://github.com/mayankreseracher)
 [![Profile Views](https://komarev.github.io/ghpvc/?username=mayankreseracher&style=for-the-badge&color=ff6b35&labelColor=0d1117)](https://github.com/mayankreseracher)
