@@ -9,8 +9,8 @@
 
 **AI / Systems / Full-Stack Developer** — *Training models until the Red Panda breaks the GPU.* 🐾💥
 
-[![GitHub followers](https://img.shields.io/github/followers/mayankresracher?style=for-the-badge&logo=github&color=d94e22&labelColor=0d1117)](https://github.com/mayankresracher)
-[![Profile Views](https://komarev.github.io/ghpvc/?username=mayankresracher&style=for-the-badge&color=ff6b35&labelColor=0d1117)](https://github.com/mayankresracher)
+[![GitHub followers](https://img.shields.io/github/followers/mayankreseracher?style=for-the-badge&logo=github&color=d94e22&labelColor=0d1117)](https://github.com/mayankreseracher)
+[![Profile Views](https://komarev.github.io/ghpvc/?username=mayankreseracher&style=for-the-badge&color=ff6b35&labelColor=0d1117)](https://github.com/mayankreseracher)
 
 </div>
 
@@ -46,8 +46,8 @@
 
 <div align="center">
 
-<img height="165" src="https://github-readme-stats.vercel.app/api?username=mayankresracher&show_icons=true&theme=github_dark&hide_border=true&bg_color=0d1117&title_color=ff6b35&icon_color=ff6b35&text_color=e6edf3" alt="GitHub Stats" />
-<img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=mayankresracher&layout=compact&theme=github_dark&hide_border=true&bg_color=0d1117&title_color=ff6b35&text_color=e6edf3" alt="Top Languages" />
+<img height="165" src="https://github-readme-stats.vercel.app/api?username=mayankreseracher&show_icons=true&theme=github_dark&hide_border=true&bg_color=0d1117&title_color=ff6b35&icon_color=ff6b35&text_color=e6edf3" alt="GitHub Stats" />
+<img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=mayankreseracher&layout=compact&theme=github_dark&hide_border=true&bg_color=0d1117&title_color=ff6b35&text_color=e6edf3" alt="Top Languages" />
 
 </div>
 
