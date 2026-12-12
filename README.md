@@ -54,12 +54,15 @@
 
 ---
 
-### 📊 GitHub Stats
+### 📊 Realtime GitHub Stats
 
 <div align="center">
 
-<img height="165" src="https://github-readme-stats.vercel.app/api?username=mayankreseracher&show_icons=true&theme=github_dark&hide_border=true&bg_color=0d1117&title_color=ff6b35&icon_color=ff6b35&text_color=e6edf3" alt="GitHub Stats" />
-<img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=mayankreseracher&layout=compact&theme=github_dark&hide_border=true&bg_color=0d1117&title_color=ff6b35&text_color=e6edf3" alt="Top Languages" />
+<img src="./assets/github-stats.svg" alt="Live GitHub Telemetry for mayankreseracher" width="760" />
+
+<br />
+
+<img src="https://streak-stats.demolab.com/?user=mayankreseracher&theme=github-dark-blue&hide_border=true&background=0d1117&ring=ff6b35&fire=ff6b35&currStreakLabel=ff6b35&sideLabels=e6edf3&dates=8b949e" alt="GitHub Streak" />
 
 </div>
 
