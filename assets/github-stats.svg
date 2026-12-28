@@ -17,7 +17,7 @@
     LIVE GITHUB TELEMETRY // @mayankreseracher
   </text>
   <text x="732" y="35" text-anchor="end" fill="#8b949e" font-size="11" font-family="Consolas, monospace">
-    Updated: 2026-12-28 02:46 IST
+    Updated: 2026-12-28 07:00 IST
   </text>
 
   <!-- Stat Cards -->
@@ -44,7 +44,7 @@
   <!-- Language Bar -->
   <text x="28" y="144" fill="#8b949e" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">Top Languages (Owned Repos)</text>
   <g clip-path="url(#barClip)">
-    <rect x="28.0" y="152" width="305.7" height="10" fill="#3178c6" /><rect x="333.7" y="152" width="181.1" height="10" fill="#3572A5" /><rect x="514.7" y="152" width="117.3" height="10" fill="#f34b7d" /><rect x="632.0" y="152" width="44.0" height="10" fill="#f1e05a" /><rect x="676.1" y="152" width="55.9" height="10" fill="#e34c26" />
+    <rect x="28.0" y="152" width="259.6" height="10" fill="#3178c6" /><rect x="287.6" y="152" width="177.9" height="10" fill="#f34b7d" /><rect x="465.4" y="152" width="174.8" height="10" fill="#3572A5" /><rect x="640.2" y="152" width="37.4" height="10" fill="#f1e05a" /><rect x="677.6" y="152" width="54.4" height="10" fill="#e34c26" />
   </g>
-  <circle cx="33" cy="182" r="4.5" fill="#3178c6" /><text x="43" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">TypeScript 43.4%</text><circle cx="175" cy="182" r="4.5" fill="#3572A5" /><text x="185" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">Python 25.7%</text><circle cx="317" cy="182" r="4.5" fill="#f34b7d" /><text x="327" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">C++ 16.7%</text><circle cx="459" cy="182" r="4.5" fill="#f1e05a" /><text x="469" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">JavaScript 6.3%</text><circle cx="601" cy="182" r="4.5" fill="#e34c26" /><text x="611" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">HTML 3.4%</text>
+  <circle cx="33" cy="182" r="4.5" fill="#3178c6" /><text x="43" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">TypeScript 36.9%</text><circle cx="175" cy="182" r="4.5" fill="#f34b7d" /><text x="185" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">C++ 25.3%</text><circle cx="317" cy="182" r="4.5" fill="#3572A5" /><text x="327" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">Python 24.8%</text><circle cx="459" cy="182" r="4.5" fill="#f1e05a" /><text x="469" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">JavaScript 5.3%</text><circle cx="601" cy="182" r="4.5" fill="#e34c26" /><text x="611" y="186" fill="#c9d1d9" font-size="11.5" font-family="Segoe UI, Ubuntu, sans-serif">HTML 2.9%</text>
 </svg>
