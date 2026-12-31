@@ -5,7 +5,7 @@
 
 <br />
 
-# Hey there, I'm `Mayank` 👋
+# Hey there, I'm `Tiger` 👋
 
 **AI / Systems / Full-Stack Developer** — *Training models until the Red Panda breaks the GPU.* 🐾💥
 <br />
